@@ -737,7 +737,7 @@
                 "value": [
                   {
                     "title": "查看在 ${__data.fields.City} 的每一天",
-                    "url": "/d/${__dashboard.uid}/visited?${__url_time_range}&var-car_id=All&var-selected_car_id=${car_id}&var-country_code=${__data.fields.country_code:percentencode}&var-city=${__data.fields.City:percentencode}&var-region=${__data.fields.Region:percentencode}&${map_url:queryparam}"
+                    "url": "/d/${__dashboard.uid}/visited?${__url_time_range}&var-car_id=All&var-selected_car_id=${car_id}&var-country_code=${__data.fields.country_code:percentencode}&var-city=${__data.fields.City:percentencode}&var-region=${__data.fields.Region:percentencode}&${show_cities:queryparam}&${map_url:queryparam}"
                   }
                 ]
               }
@@ -1025,13 +1025,13 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "WITH visits AS (\n  SELECT v.address_id, v.ts\n  FROM drives d\n  CROSS JOIN LATERAL (VALUES (d.start_address_id, d.start_date),\n                             (d.end_address_id,   d.end_date)) AS v(address_id, ts)\n  WHERE d.car_id = $car_id AND $__timeFilter(d.start_date) AND d.end_date IS NOT NULL\n  UNION ALL\n  SELECT cp.address_id, cp.start_date\n  FROM charging_processes cp\n  WHERE cp.car_id = $car_id AND $__timeFilter(cp.start_date)\n), places AS (\n  SELECT a.country AS country_name,\n         COALESCE(a.city, a.neighbourhood) AS \"City\",\n         COALESCE(NULLIF(a.state_district, ''), NULLIF(a.state, ''), '') AS \"Region\",\n         COALESCE(NULLIF(lower(a.raw #>> '{address,country_code}'), ''), 'name:' || lower(a.country)) AS country_code,\n         a.latitude,\n         a.longitude,\n         v.ts AS visit,\n         (timezone('UTC', v.ts) AT TIME ZONE '$__timezone')::date AS local_day\n  FROM visits v\n  JOIN addresses a ON a.id = v.address_id\n  WHERE a.country IS NOT NULL AND COALESCE(a.city, a.neighbourhood) IS NOT NULL\n), normalized_places AS (\n  SELECT country_code,\n         min(country_name) OVER (PARTITION BY country_code) AS \"Country\",\n         \"City\",\n         \"Region\",\n         latitude,\n         longitude,\n         visit,\n         local_day\n  FROM places\n)\nSELECT country_code,\n       \"Country\",\n       \"City\",\n       \"Region\",\n       min(visit) AS \"First visit\",\n       max(visit) AS \"Last visit\",\n       count(DISTINCT local_day) AS \"Days\",\n       lat_for_map('${map_url}', avg(latitude)::float, avg(longitude)::float) AS latitude,\n       lng_for_map('${map_url}', avg(latitude)::float, avg(longitude)::float) AS longitude\nFROM normalized_places\nGROUP BY country_code, \"Country\", \"City\", \"Region\"",
+          "rawSql": "WITH visits AS (\n  SELECT v.address_id, v.ts\n  FROM drives d\n  CROSS JOIN LATERAL (VALUES (d.start_address_id, d.start_date),\n                             (d.end_address_id,   d.end_date)) AS v(address_id, ts)\n  WHERE d.car_id = $car_id AND $__timeFilter(d.start_date) AND d.end_date IS NOT NULL\n  UNION ALL\n  SELECT cp.address_id, cp.start_date\n  FROM charging_processes cp\n  WHERE cp.car_id = $car_id AND $__timeFilter(cp.start_date)\n), places AS (\n  SELECT a.country AS country_name,\n         COALESCE(a.city, a.neighbourhood) AS \"City\",\n         COALESCE(NULLIF(a.state_district, ''), NULLIF(a.state, ''), '') AS \"Region\",\n         COALESCE(NULLIF(lower(a.raw #>> '{address,country_code}'), ''), 'name:' || lower(a.country)) AS country_code,\n         a.latitude,\n         a.longitude,\n         v.ts AS visit,\n         (timezone('UTC', v.ts) AT TIME ZONE '$__timezone')::date AS local_day\n  FROM visits v\n  JOIN addresses a ON a.id = v.address_id\n  WHERE a.country IS NOT NULL AND COALESCE(a.city, a.neighbourhood) IS NOT NULL\n    AND '${show_cities}' = 'true'\n), normalized_places AS (\n  SELECT country_code,\n         min(country_name) OVER (PARTITION BY country_code) AS \"Country\",\n         \"City\",\n         \"Region\",\n         latitude,\n         longitude,\n         visit,\n         local_day\n  FROM places\n)\nSELECT country_code,\n       \"Country\",\n       \"City\",\n       \"Region\",\n       min(visit) AS \"First visit\",\n       max(visit) AS \"Last visit\",\n       count(DISTINCT local_day) AS \"Days\",\n       lat_for_map('${map_url}', avg(latitude)::float, avg(longitude)::float) AS latitude,\n       lng_for_map('${map_url}', avg(latitude)::float, avg(longitude)::float) AS longitude\nFROM normalized_places\nGROUP BY country_code, \"Country\", \"City\", \"Region\"",
           "refId": "Cities"
         }
       ],
       "title": "行驶轨迹",
       "type": "geomap",
-      "description": "蓝线：所选时间范围内的行驶轨迹。橙点：行程起终点或充电所在的城市或区县，悬停查看日期，点名称查看在该城市的每一天。"
+      "description": "蓝线：所选时间范围内的行驶轨迹。橙点：行程起终点或充电所在的城市或区县，悬停查看日期，点名称查看在该城市的每一天。关闭「显示到访城市」可隐藏橙点。"
     },
     {
       "datasource": {
@@ -1292,7 +1292,7 @@
                 "value": [
                   {
                     "title": "查看在 ${__data.fields.City} 的每一天",
-                    "url": "/d/${__dashboard.uid}/visited?${__url_time_range}&var-car_id=All&var-selected_car_id=${car_id}&var-country_code=${__data.fields.country_code:percentencode}&var-city=${__data.fields.City:percentencode}&var-region=${__data.fields.Region:percentencode}&${map_url:queryparam}"
+                    "url": "/d/${__dashboard.uid}/visited?${__url_time_range}&var-car_id=All&var-selected_car_id=${car_id}&var-country_code=${__data.fields.country_code:percentencode}&var-city=${__data.fields.City:percentencode}&var-region=${__data.fields.Region:percentencode}&${show_cities:queryparam}&${map_url:queryparam}"
                   }
                 ]
               }
@@ -1790,6 +1790,27 @@
         ],
         "query": "",
         "type": "textbox"
+      },
+      {
+        "current": {
+          "text": "true",
+          "value": "true"
+        },
+        "label": "显示到访城市",
+        "name": "show_cities",
+        "options": [
+          {
+            "selected": true,
+            "text": "true",
+            "value": "true"
+          },
+          {
+            "selected": false,
+            "text": "false",
+            "value": "false"
+          }
+        ],
+        "type": "switch"
       }
     ]
   },

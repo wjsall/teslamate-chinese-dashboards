@@ -161,6 +161,9 @@ def property_value(panel, matcher_options, property_id):
 for path, panel_id, ref_id in TARGETS:
     _, target = find_target(path, panel_id, ref_id)
     sql = target['rawSql']
+    # 相数估算只能影响相数和功率，交流电压、电流仍须使用原始读数。
+    if path.endswith('charge-details.json'):
+        sql = sql[sql.index('SELECT\n  $__time(c.date)'):]
     for forbidden in ('96', '2.85', '0.013', 'usable_battery_level',
                       'charger_power * 1000', 'GREATEST(0.1,'):
         if forbidden.lower() in sql.lower():
@@ -192,6 +195,8 @@ if property_value(charge_details_2, 'charger_actual_current', 'unit') != 'amp':
     raise SystemExit('charge-details panel 2 电流单位不是 amp')
 for panel_id, panel in ((10, overview_10), (15, overview_15), (2, charge_details_2)):
     text = json.dumps(panel, ensure_ascii=False)
+    if panel_id == 2:
+        text = text.replace('同一次充电中相数发生变化时，按各相数分别估算。', '')
     if '估算' in text or '96' in text:
         raise SystemExit(f'目标 panel {panel_id} 仍包含估算展示')
     for word in ('TeslaMate 未记录真实直流', '功率和充入电量'):
@@ -233,22 +238,11 @@ if re.search(r'SELECT\s+battery_level\s*\*',
 
 charge_details_13 = find_target(
     'grafana/dashboards/internal/charge-details.json', 13, 'Current')[1]['rawSql']
-if not re.search(
-        r'coalesce\s*\(\s*cast\s*\(\s*nullif\s*\(\s*\$\{determine_phases:sqlstring\}',
-        charge_details_13,
-        re.I):
+if not re.search(r'coalesce\s*\(\s*ph\.phases\s*\*.*?,\s*charger_power\)', charge_details_13, re.I):
     raise SystemExit('charge-details panel 13 缺少相数不可用时的 charger_power 回退')
-
-charge_details_data = json.loads(Path(
-    'grafana/dashboards/internal/charge-details.json').read_text(encoding='utf-8'))
-phase_variables = [item for item in charge_details_data.get('templating', {}).get('list', [])
-                   if item.get('name') == 'determine_phases']
-if len(phase_variables) != 1:
-    raise SystemExit('charge-details determine_phases 变量不唯一')
-for field in ('definition', 'query'):
-    value = str(phase_variables[0].get(field, ''))
-    if 'when round(p) > 0 and abs(round(p) - p) <= 0.3 then round(p)' not in value:
-        raise SystemExit(f'charge-details determine_phases {field} 缺少正相数守卫')
+for query in (charge_details_2['targets'][0]['rawSql'], charge_details_13):
+    if 'when round(p) > 0 and abs(round(p) - p) <= 0.3 then round(p)' not in query:
+        raise SystemExit('charge-details 相数估算缺少正相数守卫')
 
 for panel_id, ref_id in ((28, 'Power'), (34, 'Current')):
     sql = find_target(
@@ -314,12 +308,12 @@ PY
 
 # 读取目标 JSON 中一条真实 rawSql，并只替换测试需要的 Grafana 变量/宏。
 target_sql() {
-    python3 - "$1" "$2" "$3" "${4:-2}" <<'PY'
+    python3 - "$1" "$2" "$3" <<'PY'
 import json
 import sys
 from pathlib import Path
 
-path, panel_id_text, ref_id, detected_phases = sys.argv[1:]
+path, panel_id_text, ref_id = sys.argv[1:]
 panel_id = int(panel_id_text)
 data = json.loads(Path(path).read_text(encoding='utf-8'))
 found = []
@@ -340,6 +334,7 @@ if len(found) != 1 or not found[0].strip():
     raise SystemExit(f'{path} panel {panel_id} target {ref_id} 找不到唯一 rawSql（{len(found)} 条）')
 
 sql = found[0]
+sql = sql.replace('$__timeFilter(c.date)', '$__timeFilter(date)')
 sql = sql.replace('$__timeFilter(date)',
                   "date BETWEEN TIMESTAMP '2026-08-01 00:00:00' AND TIMESTAMP '2026-08-01 23:59:59'")
 sql = sql.replace('$__timeEpoch(date)', 'date')
@@ -347,31 +342,12 @@ sql = sql.replace('$__time(date)', 'date')
 sql = sql.replace('$__time(c.date)', 'c.date')
 sql = sql.replace('${preferred_range}', 'rated')
 sql = sql.replace('${length_unit}', 'km').replace('$length_unit', 'km')
-sql = sql.replace('${determine_phases:sqlstring}', f"'{detected_phases}'")
 sql = sql.replace('${temp_unit}', 'C').replace('$temp_unit', 'C')
 sql = sql.replace('$aux', '{"CurrentCapacity":"75"}')
 sql = sql.replace('$car_id', '1')
 sql = sql.replace('$charging_processes', '1')
 sql = sql.replace('$charging_process_id', '1')
 sql = sql.replace('$__interval', "'1 hour'")
-print(sql)
-PY
-}
-
-dashboard_variable_sql() {
-    python3 - "$1" "$2" "$3" <<'PY'
-import json
-import sys
-from pathlib import Path
-
-path, variable_name, field = sys.argv[1:]
-data = json.loads(Path(path).read_text(encoding='utf-8'))
-matches = [item for item in data.get('templating', {}).get('list', [])
-           if item.get('name') == variable_name]
-if len(matches) != 1 or not str(matches[0].get(field, '')).strip():
-    raise SystemExit(f'{path} 变量 {variable_name} 的 {field} 不唯一或为空')
-sql = matches[0][field]
-sql = sql.replace('${charging_process_id}', '1')
 print(sql)
 PY
 }
@@ -459,6 +435,7 @@ CREATE TABLE charges (
   charger_voltage SMALLINT,
   charger_actual_current SMALLINT,
   charger_phases NUMERIC,
+  fast_charger_present BOOLEAN,
   charger_pilot_current NUMERIC,
   usable_battery_level NUMERIC,
   battery_level NUMERIC,
@@ -489,9 +466,7 @@ OVERVIEW_VOLTAGE_CURVE_SQL=$(target_sql grafana/dashboards/zh-cn/overview.json 1
 CHARGE_DETAILS_SQL=$(target_sql grafana/dashboards/internal/charge-details.json 2 A) || exit 1
 BATTERY_SOC_SQL=$(target_sql grafana/dashboards/zh-cn/battery-health.json 25 SOC) || exit 1
 BATTERY_KWH_SQL=$(target_sql grafana/dashboards/zh-cn/battery-health.json 27 A) || exit 1
-CHARGE_AVG_SQL_TEMPLATE=$(target_sql grafana/dashboards/internal/charge-details.json 13 Current __DETECTED_PHASES__) || exit 1
-PHASE_DEFINITION_SQL=$(dashboard_variable_sql grafana/dashboards/internal/charge-details.json determine_phases definition) || exit 1
-PHASE_QUERY_SQL=$(dashboard_variable_sql grafana/dashboards/internal/charge-details.json determine_phases query) || exit 1
+CHARGE_AVG_SQL=$(target_sql grafana/dashboards/internal/charge-details.json 13 Current) || exit 1
 CURRENT_POWER_CURVE_SQL=$(target_sql grafana/dashboards/zh-cn/CurrentChargeView.json 28 Power) || exit 1
 CURRENT_POWER_STAT_SQL=$(target_sql grafana/dashboards/zh-cn/CurrentChargeView.json 34 Current) || exit 1
 INCOMPLETE_CHARGE_SQL=$(target_sql grafana/dashboards/zh-cn/charges.json 17 A) || exit 1
@@ -752,7 +727,7 @@ assert_null "J4 internal 异常 AC 电流为 NULL" "$(row_field "$detail_rows" 4
 assert_null "J5 internal 无功率电压为 NULL" "$(row_field "$detail_rows" 5 6)"
 assert_null "J5 internal 无功率电流为 NULL" "$(row_field "$detail_rows" 5 8)"
 assert_eq "J internal pilot current 序列保持原值" "30" "$(row_field "$detail_rows" 1 9)"
-assert_eq "J internal phase inference 序列仍执行" "2" "$(row_field "$detail_rows" 1 7)"
+assert_null "J internal 样本不足时相数为空" "$(row_field "$detail_rows" 1 7)"
 
 echo "行为断言：K battery-health 使用最新有效的充电电量"
 psql_fixture <<'SQL'
@@ -797,25 +772,15 @@ SELECT
   50
 FROM generate_series(0, 15) AS i;
 SQL
-phase_from_definition=$(psql_query "$PHASE_DEFINITION_SQL")
-phase_from_query=$(psql_query "$PHASE_QUERY_SQL")
-assert_null "L determine_phases definition 不返回 0 相" "$phase_from_definition"
-assert_null "L determine_phases query 不返回 0 相" "$phase_from_query"
-phase_for_panel="$phase_from_query"
-[ "$phase_for_panel" = "<NULL>" ] && phase_for_panel=""
-charge_avg_sql=${CHARGE_AVG_SQL_TEMPLATE//__DETECTED_PHASES__/$phase_for_panel}
+assert_null "L 相数估算不返回 0 相" "$(row_field "$(psql_rows "$CHARGE_DETAILS_SQL")" 1 7)"
 assert_close "L panel 13 返回原始平均功率 0.05 kW" "0.05" \
-    "$(psql_query "$charge_avg_sql")" "0.0001"
+    "$(psql_query "$CHARGE_AVG_SQL")" "0.0001"
 psql_fixture <<'SQL'
 DELETE FROM charges WHERE id = (SELECT max(id) FROM charges);
 SQL
-short_phase=$(psql_query "$PHASE_QUERY_SQL")
-assert_null "L n≤15 的短交流充电没有可用推断相数" "$short_phase"
-short_phase_for_panel="$short_phase"
-[ "$short_phase_for_panel" = "<NULL>" ] && short_phase_for_panel=""
-short_charge_avg_sql=${CHARGE_AVG_SQL_TEMPLATE//__DETECTED_PHASES__/$short_phase_for_panel}
+assert_null "L n≤15 的短交流充电没有可用推断相数" "$(row_field "$(psql_rows "$CHARGE_DETAILS_SQL")" 1 7)"
 assert_close "L n≤15 的短交流充电仍显示 0.05 kW" "0.05" \
-    "$(psql_query "$short_charge_avg_sql")" "0.0001"
+    "$(psql_query "$CHARGE_AVG_SQL")" "0.0001"
 
 echo "行为断言：L2 battery-side DC 读数不会让相数查询 smallint 溢出"
 psql_fixture <<'SQL'
@@ -834,10 +799,29 @@ SELECT
   50
 FROM generate_series(0, 15) AS i;
 SQL
-assert_close "L2 determine_phases definition 可处理 155A × 230V" "1" \
-    "$(psql_query "$PHASE_DEFINITION_SQL")" "0.0001"
-assert_close "L2 determine_phases query 可处理 155A × 230V" "1" \
-    "$(psql_query "$PHASE_QUERY_SQL")" "0.0001"
+assert_null "L2 直流读数不显示相数" "$(row_field "$(psql_rows "$CHARGE_DETAILS_SQL")" 1 7)"
+psql_fixture <<'SQL'
+UPDATE charges SET charger_phases = 1;
+SQL
+assert_close "L2 155A × 230V 不溢出，推断为一相" "1" \
+    "$(row_field "$(psql_rows "$CHARGE_DETAILS_SQL")" 1 7)" "0.0001"
+
+echo "行为断言：L3 同一充电过程切换相数，各组独立估算"
+psql_fixture <<'SQL'
+TRUNCATE charges;
+INSERT INTO charges
+  (charging_process_id, date, charger_power, charger_voltage, charger_actual_current,
+   charger_phases, battery_level)
+SELECT 1, TIMESTAMP '2026-08-01 08:00:00' + i * INTERVAL '1 minute',
+       CASE WHEN i < 16 THEN 4 ELSE 11 END, 230, 16,
+       CASE WHEN i < 16 THEN 1 ELSE 3 END, 50
+FROM generate_series(0, 31) AS i;
+SQL
+mixed_rows=$(psql_rows "$CHARGE_DETAILS_SQL")
+assert_row_count "L3 切换相数不重复采样" "$mixed_rows" "32"
+assert_close "L3 第一组一相" "1" "$(row_field "$mixed_rows" 1 7)" "0.001"
+assert_close "L3 第二组三相" "3" "$(row_field "$mixed_rows" 17 7)" "0.001"
+assert_close "L3 平均功率按每组相数计算" "7.36" "$(psql_query "$CHARGE_AVG_SQL")" "0.001"
 
 echo "行为断言：M CurrentChargeView 三相充电功率不为 0"
 psql_fixture <<'SQL'

@@ -359,7 +359,7 @@
         "y": 0
       },
       "id": 2,
-      "description": "交流输入电压和交流输入电流仅在交流充电时显示；TeslaMate 未记录真实直流电压和电流，直流快充期间请查看功率和充入电量。目标电流、相数及其他序列保持原始语义。",
+      "description": "交流输入电压和交流输入电流仅在交流充电时显示；TeslaMate 未记录真实直流电压和电流，直流快充期间请查看功率和充入电量。同一次充电中相数发生变化时，按各相数分别估算。",
       "options": {
         "legend": {
           "calcs": [
@@ -386,7 +386,7 @@
           "editorMode": "code",
           "format": "time_series",
           "rawQuery": true,
-          "rawSql": "SELECT\n  $__time(date),\n  battery_level,\n  charger_power,\n  (case when battery_heater_on then 10 when battery_heater then 10 else 0 end) as battery_heater,\n  convert_km(${preferred_range}_battery_range_km, '$length_unit') as range_$length_unit,\n  CASE\n    WHEN charger_power > 0\n      AND charger_phases >= 1\n      AND charger_voltage > 2\n      THEN charger_voltage\n    ELSE NULL\n  END AS charger_voltage,\n  cast(nullif(${determine_phases:sqlstring}, '') as numeric) as charger_phases,\n  CASE\n    WHEN charger_power > 0\n      AND charger_phases >= 1\n      AND charger_actual_current > 0\n      THEN charger_actual_current\n    ELSE NULL\n  END AS charger_actual_current,\n  charger_pilot_current,\n  convert_celsius(outside_temp, '$temp_unit') outside_temp_$temp_unit\nFROM\n  charges c\njoin\n  charging_processes p ON p.id = c.charging_process_id \nWHERE\n  $__timeFilter(date)\n AND p.car_id = $car_id\nORDER BY\n  date ASC",
+          "rawSql": "WITH process_charges AS (\n  SELECT * FROM charges WHERE charging_process_id IN (\n    SELECT c.charging_process_id\n    FROM charges c\n    JOIN charging_processes p ON p.id = c.charging_process_id\n    WHERE $__timeFilter(c.date) AND p.car_id = $car_id\n  )\n),\n-- the phase count TeslaMate uses for each row: a charging process with at most one\n-- distinct charger_phases value is detected over all of its rows; a process that\n-- switches between phase counts is detected per reported value\nmodes AS (\n  SELECT charging_process_id, count(DISTINCT charger_phases) > 1 AS switching\n  FROM process_charges\n  GROUP BY charging_process_id\n),\nphase_groups AS (\n  SELECT\n    c.charging_process_id,\n    m.switching,\n    CASE WHEN m.switching THEN c.charger_phases END AS reported,\n    avg(c.charger_power * 1000.0 / nullif(c.charger_actual_current::int * c.charger_voltage, 0)) AS p,\n    avg(c.charger_phases) AS r,\n    count(*) AS n\n  FROM process_charges c\n  JOIN modes m ON m.charging_process_id = c.charging_process_id\n  WHERE NOT m.switching OR c.charger_phases IS NOT NULL\n  GROUP BY c.charging_process_id, m.switching, CASE WHEN m.switching THEN c.charger_phases END\n),\nphases AS (\n  SELECT\n    charging_process_id,\n    switching,\n    reported,\n    case\n        when p is not null and p > 0 and n > 15 then case\n            when r = round(p) then r\n            when r = 3 and abs(p / sqrt(r) - 1) <= 0.1 then sqrt(r)\n            when round(p) > 0 and abs(round(p) - p) <= 0.3 then round(p)\n            else null\n        end\n        else null\n    end AS phases\n  FROM phase_groups\n)\nSELECT\n  $__time(c.date),\n  battery_level,\n  charger_power,\n  (case when battery_heater_on then 10 when battery_heater then 10 else 0 end) as battery_heater,\n  convert_km(${preferred_range}_battery_range_km, '$length_unit') as range_$length_unit,\n  CASE\n    WHEN c.fast_charger_present IS NOT TRUE\n      AND charger_power > 0\n      AND charger_phases >= 1\n      AND charger_voltage > 2\n      THEN charger_voltage\n    ELSE NULL\n  END AS charger_voltage,\n  CASE WHEN c.charger_phases IS NOT NULL THEN ph.phases END as charger_phases,\n  CASE\n    WHEN c.fast_charger_present IS NOT TRUE\n      AND charger_power > 0\n      AND charger_phases >= 1\n      AND charger_actual_current > 0\n      THEN charger_actual_current\n    ELSE NULL\n  END AS charger_actual_current,\n  charger_pilot_current,\n  convert_celsius(outside_temp, '$temp_unit') outside_temp_$temp_unit\nFROM\n  charges c\njoin\n  charging_processes p ON p.id = c.charging_process_id\nLEFT JOIN phases ph ON ph.charging_process_id = c.charging_process_id\n  AND (NOT ph.switching OR ph.reported = c.charger_phases)\nWHERE\n  $__timeFilter(c.date)\n AND p.car_id = $car_id\nORDER BY\n  c.date ASC",
           "refId": "A",
           "sql": {
             "columns": [
@@ -600,7 +600,7 @@
           "orderByTime": "ASC",
           "policy": "default",
           "rawQuery": true,
-          "rawSql": "SELECT\n  CASE WHEN floor(secs / 3600) > 0 THEN floor(secs / 3600)::text || '时' ELSE '' END ||\n  CASE WHEN floor(secs::bigint % 3600 / 60) > 0 OR floor(secs / 3600) > 0\n       THEN floor(secs::bigint % 3600 / 60)::text || '分' ELSE '' END ||\n  floor(secs::bigint % 60)::text || '秒' AS \"时长\"\nFROM (\n  SELECT COALESCE(EXTRACT(EPOCH FROM (max(date) - min(date)))::bigint, 0) AS secs\n  FROM charges\n  WHERE charging_process_id = $charging_process_id\n) sub",
+          "rawSql": "SELECT\n  CASE WHEN floor(secs / 3600) > 0 THEN floor(secs / 3600)::text || '时' ELSE '' END ||\n  CASE WHEN floor(secs::bigint % 3600 / 60) > 0 OR floor(secs / 3600) > 0\n       THEN floor(secs::bigint % 3600 / 60)::text || '分' ELSE '' END ||\n  floor(secs::bigint % 60)::text || '秒' AS \"时长\"\nFROM (\n  SELECT COALESCE(EXTRACT(EPOCH FROM (max(date) - min(date)))::bigint, 0) AS secs\n  FROM (\n    SELECT date FROM charges\n    WHERE charging_process_id = $charging_process_id\n    OFFSET 0\n  ) samples\n) sub",
           "refId": "A",
           "resultFormat": "time_series",
           "select": [
@@ -1338,7 +1338,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT avg(case when charger_phases >= 1 then coalesce(cast(nullif(${determine_phases:sqlstring}, '') as numeric) * charger_actual_current * charger_voltage / 1000.0, charger_power) else charger_power end) AS \"功率\" FROM charges WHERE charging_process_id = $charging_process_id",
+          "rawSql": "WITH process_charges AS (\n  SELECT * FROM charges WHERE charging_process_id = $charging_process_id\n),\n-- the phase count TeslaMate uses for each row: a charging process with at most one\n-- distinct charger_phases value is detected over all of its rows; a process that\n-- switches between phase counts is detected per reported value\nmodes AS (\n  SELECT charging_process_id, count(DISTINCT charger_phases) > 1 AS switching\n  FROM process_charges\n  GROUP BY charging_process_id\n),\nphase_groups AS (\n  SELECT\n    c.charging_process_id,\n    m.switching,\n    CASE WHEN m.switching THEN c.charger_phases END AS reported,\n    avg(c.charger_power * 1000.0 / nullif(c.charger_actual_current::int * c.charger_voltage, 0)) AS p,\n    avg(c.charger_phases) AS r,\n    count(*) AS n\n  FROM process_charges c\n  JOIN modes m ON m.charging_process_id = c.charging_process_id\n  WHERE NOT m.switching OR c.charger_phases IS NOT NULL\n  GROUP BY c.charging_process_id, m.switching, CASE WHEN m.switching THEN c.charger_phases END\n),\nphases AS (\n  SELECT\n    charging_process_id,\n    switching,\n    reported,\n    case\n        when p is not null and p > 0 and n > 15 then case\n            when r = round(p) then r\n            when r = 3 and abs(p / sqrt(r) - 1) <= 0.1 then sqrt(r)\n            when round(p) > 0 and abs(round(p) - p) <= 0.3 then round(p)\n            else null\n        end\n        else null\n    end AS phases\n  FROM phase_groups\n)\nSELECT avg(case when charger_phases >= 1 then coalesce(ph.phases * charger_actual_current * charger_voltage / 1000.0, charger_power) else charger_power end) AS \"功率\" \nFROM process_charges c\nLEFT JOIN phases ph ON ph.charging_process_id = c.charging_process_id\n  AND (NOT ph.switching OR ph.reported = c.charger_phases)",
           "refId": "Current",
           "sql": {
             "columns": [
@@ -2040,22 +2040,6 @@
         "name": "base_url",
         "options": [],
         "query": "select base_url from settings limit 1;",
-        "refresh": 1,
-        "regex": "",
-        "type": "query"
-      },
-      {
-        "allowCustomValue": false,
-        "current": {
-          "text": "2",
-          "value": "2"
-        },
-        "definition": "with data as (\n\n    select\n        avg(c.charger_power * 1000.0 / nullif(c.charger_actual_current::int * c.charger_voltage, 0)) p,\n        avg(c.charger_phases) r,\n        avg(c.charger_voltage) v,\n        count(*) as n\n    from charges c\n    where c.charging_process_id = ${charging_process_id}\n\n)\n\nselect\n    case\n        when p is not null and p > 0 and n > 15 then case\n            when r = round(p) then r\n            when r = 3 and abs(p / sqrt(r) - 1) <= 0.1 then sqrt(r)\n            when round(p) > 0 and abs(round(p) - p) <= 0.3 then round(p)\n            else null\n        end\n        else null\n    end as phases\nfrom data",
-        "description": "",
-        "hide": 2,
-        "name": "determine_phases",
-        "options": [],
-        "query": "with data as (\n\n    select\n        avg(c.charger_power * 1000.0 / nullif(c.charger_actual_current::int * c.charger_voltage, 0)) p,\n        avg(c.charger_phases) r,\n        avg(c.charger_voltage) v,\n        count(*) as n\n    from charges c\n    where c.charging_process_id = ${charging_process_id}\n\n)\n\nselect\n    case\n        when p is not null and p > 0 and n > 15 then case\n            when r = round(p) then r\n            when r = 3 and abs(p / sqrt(r) - 1) <= 0.1 then sqrt(r)\n            when round(p) > 0 and abs(round(p) - p) <= 0.3 then round(p)\n            else null\n        end\n        else null\n    end as phases\nfrom data",
         "refresh": 1,
         "regex": "",
         "type": "query"

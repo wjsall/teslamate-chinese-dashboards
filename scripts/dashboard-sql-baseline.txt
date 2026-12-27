@@ -17,7 +17,6 @@ grafana/dashboards/internal/charge-details.json::1::费用
 grafana/dashboards/internal/charge-details.json::20::变量 length_unit
 grafana/dashboards/internal/charge-details.json::21::变量 preferred_range
 grafana/dashboards/internal/charge-details.json::22::变量 base_url
-grafana/dashboards/internal/charge-details.json::23::变量 determine_phases
 grafana/dashboards/internal/charge-details.json::2::时长
 grafana/dashboards/internal/charge-details.json::3::充电详情
 grafana/dashboards/internal/charge-details.json::4::充电能量
@@ -394,18 +393,21 @@ grafana/dashboards/zh-cn/driving-score.json::6::驾驶数据汇总
 grafana/dashboards/zh-cn/driving-score.json::7::驾驶数据汇总
 grafana/dashboards/zh-cn/driving-score.json::8::驾驶数据汇总
 grafana/dashboards/zh-cn/driving-score.json::9::变量 car_id
-grafana/dashboards/zh-cn/efficiency.json::0::能耗（行驶）
-grafana/dashboards/zh-cn/efficiency.json::10::变量 preferred_range
-grafana/dashboards/zh-cn/efficiency.json::11::变量 base_url
-grafana/dashboards/zh-cn/efficiency.json::1::能耗 (总计)
-grafana/dashboards/zh-cn/efficiency.json::2::记录的距离
-grafana/dashboards/zh-cn/efficiency.json::3::温度 – 能效
-grafana/dashboards/zh-cn/efficiency.json::4::当前额定能效
-grafana/dashboards/zh-cn/efficiency.json::5::理想能效推算
-grafana/dashboards/zh-cn/efficiency.json::6::额定能效推算
-grafana/dashboards/zh-cn/efficiency.json::7::变量 car_id
-grafana/dashboards/zh-cn/efficiency.json::8::变量 temp_unit
-grafana/dashboards/zh-cn/efficiency.json::9::变量 length_unit
+grafana/dashboards/zh-cn/efficiency.json::0::当前能效
+grafana/dashboards/zh-cn/efficiency.json::10::变量 car_id
+grafana/dashboards/zh-cn/efficiency.json::11::变量 temp_unit
+grafana/dashboards/zh-cn/efficiency.json::12::变量 length_unit
+grafana/dashboards/zh-cn/efficiency.json::13::变量 preferred_range
+grafana/dashboards/zh-cn/efficiency.json::14::变量 base_url
+grafana/dashboards/zh-cn/efficiency.json::1::充电次数
+grafana/dashboards/zh-cn/efficiency.json::2::能耗（行驶）
+grafana/dashboards/zh-cn/efficiency.json::3::能耗 (总计)
+grafana/dashboards/zh-cn/efficiency.json::4::记录的距离
+grafana/dashboards/zh-cn/efficiency.json::5::温度 – 能效
+grafana/dashboards/zh-cn/efficiency.json::6::能耗趋势
+grafana/dashboards/zh-cn/efficiency.json::7::分车速能耗
+grafana/dashboards/zh-cn/efficiency.json::8::理想能效推算
+grafana/dashboards/zh-cn/efficiency.json::9::额定能效推算
 grafana/dashboards/zh-cn/locations.json::0::地址
 grafana/dashboards/zh-cn/locations.json::1::城市
 grafana/dashboards/zh-cn/locations.json::2::省

@@ -1,8 +1,8 @@
 # 基于 TeslaMate 官方 Grafana 镜像，锁定到具体 digest（多架构 manifest list，
-# 含 linux/amd64 + linux/arm64，2026-11-21 用 registry API 确认；
+# 含 linux/amd64 + linux/arm64，2026-12-27 用 registry API 确认；
 # 见 .github/workflows/ghcr-build.yml 的 base-image-canary job 与 renovate.json）。
 # 不再跟随裸 :latest 滚动——同一 commit 重新构建现在能得到确定的构建输入，可审计。
-# 当前 digest 对应 teslamate/grafana v4.5.0，内置 Grafana 13.3.1。
+# 当前 digest 对应 teslamate/grafana v4.6.0，内置 Grafana 13.4.1。
 #
 # 为什么升到 13.2.4（TeslaMate v4.4.0 官方镜像带的版本）：
 #   13.2.2 → 13.2.4 是安全修复版。两版之间涉及 PostgreSQL 的提交只有文档，
@@ -44,7 +44,7 @@
 #
 # 升级 digest：base-image-canary 发现上游更新会自动开 issue 指导；也可手动
 # `docker manifest inspect teslamate/grafana:latest` 现查后替换下面这一行。
-FROM teslamate/grafana:latest@sha256:598c65f4fbefaccc213d16fde5b86b5e71366bd391c00b28ff64b976e0841dde
+FROM teslamate/grafana:latest@sha256:3862ea54b2e5b7bc77c27be9291cde27481509ca4ce1ad0fbeed43b457e28598
 
 # 强制中文语言设置（关键！）
 ENV GF_USERS_DEFAULT_LANGUAGE=zh-Hans

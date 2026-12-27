@@ -105,6 +105,324 @@
         "type": "grafana-postgresql-datasource",
         "uid": "TeslaMate"
       },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#c7d0d9"
+              }
+            ]
+          },
+          "unit": "none"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "efficiency_km"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "Wh/km"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "efficiency_mi"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "Wh/mi"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "efficiency"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "效率"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "car_id"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "车辆ID"
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 4,
+        "x": 0,
+        "y": 1
+      },
+      "id": 14,
+      "maxDataPoints": 100,
+      "options": {
+        "colorMode": "value",
+        "fieldOptions": {
+          "calcs": [
+            "mean"
+          ]
+        },
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "horizontal",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "mean"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "value",
+        "wideLayout": true
+      },
+      "pluginVersion": "11.6.1",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "TeslaMate"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n\tefficiency / convert_km(1, '$length_unit') * 1000 as \"efficiency_$length_unit\"\nFROM\n\tcars\nWHERE\n\tid = $car_id;",
+          "refId": "A",
+          "sql": {
+            "columns": [
+              {
+                "parameters": [],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50
+          }
+        }
+      ],
+      "title": "当前能效",
+      "type": "stat",
+      "description": "车辆当前采用的能耗系数，用于将续航损失换算为电量。"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "TeslaMate"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "text",
+            "mode": "fixed"
+          },
+          "decimals": 0,
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#c7d0d9",
+                "value": 0
+              }
+            ]
+          },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 4,
+        "x": 4,
+        "y": 1
+      },
+      "id": 19,
+      "maxDataPoints": 100,
+      "options": {
+        "colorMode": "value",
+        "fieldOptions": {
+          "calcs": [
+            "mean"
+          ]
+        },
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "mean"
+          ],
+          "fields": "/^充电次数$/",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "pluginVersion": "13.4.1",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "TeslaMate"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  count(*) AS \"充电次数\",\n  sum(charge_energy_added) AS \"充入电量\"\nFROM charging_processes\nWHERE car_id = $car_id\n  AND $__timeFilter(start_date)\n  AND charge_energy_added > 0",
+          "refId": "A",
+          "sql": {
+            "columns": [
+              {
+                "parameters": [],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50
+          }
+        }
+      ],
+      "title": "充电次数",
+      "type": "stat",
+      "description": "所选时段内充入电量大于零的充电次数。"
+    },
+    {
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Dashboard --"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "text",
+            "mode": "fixed"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#c7d0d9",
+                "value": 0
+              }
+            ]
+          },
+          "unit": "none"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "充入电量",
+              "scope": "series"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "kWh"
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 4,
+        "x": 8,
+        "y": 1
+      },
+      "id": 20,
+      "maxDataPoints": 100,
+      "options": {
+        "colorMode": "value",
+        "fieldOptions": {
+          "calcs": [
+            "mean"
+          ]
+        },
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "last"
+          ],
+          "fields": "/^充入电量$/",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "pluginVersion": "13.4.1",
+      "targets": [
+        {
+          "adHocFiltersEnabled": false,
+          "datasource": {
+            "type": "datasource",
+            "uid": "-- Dashboard --"
+          },
+          "panelId": 19,
+          "refId": "A",
+          "withTransforms": true
+        }
+      ],
+      "title": "充入电量",
+      "transformations": [
+        {
+          "id": "filterFieldsByName",
+          "options": {}
+        }
+      ],
+      "type": "stat",
+      "description": "所选时段内各次充电的充入电量之和。"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "TeslaMate"
+      },
       "description": "（驾驶中续航损失 × 能效）/ 行驶距离；坡度调整模式下消除海拔影响",
       "fieldConfig": {
         "defaults": {
@@ -185,8 +503,8 @@
       },
       "gridPos": {
         "h": 3,
-        "w": 8,
-        "x": 0,
+        "w": 4,
+        "x": 12,
         "y": 1
       },
       "id": 4,
@@ -223,7 +541,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "select\n  CASE\n    WHEN '$efficiency' = 'slope-adjusted' THEN\n      sum(\n        (start_${preferred_range}_range_km - end_${preferred_range}_range_km) * cars.efficiency\n        - 2100 * 9.81 * COALESCE(ascent, 0) / 3600 / 1000\n        + 2100 * 0.85 * 9.81 * COALESCE(descent, 0) / 3600 / 1000\n      ) / NULLIF(convert_km(sum(distance)::numeric, '$length_unit'), 0) * 1000\n    ELSE\n      sum((start_${preferred_range}_range_km - end_${preferred_range}_range_km) * cars.efficiency)\n      / NULLIF(convert_km(sum(distance)::numeric, '$length_unit'), 0) * 1000\n  END AS \"能耗\"\nfrom drives\ninner join cars on cars.id = car_id\nwhere\n  distance is not null and\n  start_${preferred_range}_range_km - end_${preferred_range}_range_km >= 0.1 and\n  $__timeFilter(start_date) and\n  car_id = $car_id",
+          "rawSql": "select\n  CASE\n    WHEN '$efficiency' = 'slope-adjusted' THEN\n      sum(\n        (start_${preferred_range}_range_km - end_${preferred_range}_range_km) * cars.efficiency\n        - 2100 * 9.81 * COALESCE(ascent, 0) / 3600 / 1000\n        + 2100 * 0.85 * 9.81 * COALESCE(descent, 0) / 3600 / 1000\n      ) / NULLIF(convert_km(sum(distance)::numeric, '$length_unit'), 0) * 1000\n    ELSE\n      sum((start_${preferred_range}_range_km - end_${preferred_range}_range_km) * cars.efficiency)\n      / NULLIF(convert_km(sum(distance)::numeric, '$length_unit'), 0) * 1000\n  END AS consumption_$length_unit\nfrom drives\ninner join cars on cars.id = car_id\nwhere\n  distance is not null and\n  start_${preferred_range}_range_km - end_${preferred_range}_range_km >= 0.1 and\n  $__timeFilter(start_date) and\n  car_id = $car_id",
           "refId": "A",
           "sql": {
             "columns": [
@@ -252,7 +570,7 @@
         "type": "grafana-postgresql-datasource",
         "uid": "TeslaMate"
       },
-      "description": "（充电间续航损失 × 能效）/ 行驶距离 在充电之间",
+      "description": "按续航损失和车辆能效估算总耗电量，再除以行驶距离。包含停车期间的续航损失。",
       "fieldConfig": {
         "defaults": {
           "decimals": 0,
@@ -356,8 +674,8 @@
       },
       "gridPos": {
         "h": 3,
-        "w": 8,
-        "x": 8,
+        "w": 4,
+        "x": 16,
         "y": 1
       },
       "id": 8,
@@ -394,7 +712,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "-- Query shared between Charging Stats, Efficiency, Statistics & Trip Dashboards (with minor changes) - ensure to modify in all places when necessary\n\nwith drives_start_event as (\n\n    select\n        'drive_start' as event, start_date as date, start_${preferred_range}_range_km as range, start_km as odometer, car_id, distance is null as is_incomplete\n    from drives\n    where car_id = $car_id and $__timeFilter(start_date) and 48 <= ((${__to:date:seconds} - ${__from:date:seconds})::numeric / 3600)\n\n),\n\ndrives_end_event as (\n\n    select\n        'drive_end' as event, case when end_date is null then start_date + interval '1 second' else end_date end as date, end_${preferred_range}_range_km as range, end_km as odometer, car_id, distance is null as is_incomplete\n    from drives\n    where car_id = $car_id and $__timeFilter(start_date) and 48 <= ((${__to:date:seconds} - ${__from:date:seconds})::numeric / 3600)\n\n),\n\ncharging_processes_start_event as (\n\n    select\n        'charging_process_start' as event, start_date as date, start_${preferred_range}_range_km as range, p.odometer, cp.car_id, end_date is null as is_incomplete\n    FROM charging_processes cp\n        inner join positions p on cp.position_id = p.id\n    where cp.car_id = $car_id and $__timeFilter(start_date) and 48 <= ((${__to:date:seconds} - ${__from:date:seconds})::numeric / 3600)\n\n),\n\ncharging_processes_end_event as (\n\n    select\n        'charging_process_end' as event, case when end_date is null then start_date + interval '1 second' else end_date end as date, end_${preferred_range}_range_km as range, p.odometer, cp.car_id, end_date is null as is_incomplete\n    FROM charging_processes cp\n        inner join positions p on cp.position_id = p.id\n    where cp.car_id = $car_id and $__timeFilter(start_date) and 48 <= ((${__to:date:seconds} - ${__from:date:seconds})::numeric / 3600)\n\n),\n\npositions as (\n\n    select\n        case\n            when drive_id is not null and lead(drive_id) over w is not null then 'drive_start'\n            else 'something'\n        end as event,\n        date, ${preferred_range}_battery_range_km as range, p.odometer, p.car_id, false as is_incomplete\n    from positions p\n    where ideal_battery_range_km is not null and car_id = $car_id and 48 > ((${__to:date:seconds} - ${__from:date:seconds})::numeric / 3600)\n    and (drive_id in (select id from drives where $__timeFilter(start_date)) or drive_id is null and $__timeFilter(date))\n    window w as (order by date)\n\n),\n\ncombined as (\n\n    select * from drives_start_event\n    union all\n    select * from drives_end_event\n    union all\n    select * from charging_processes_start_event\n    union all\n    select * from charging_processes_end_event\n    union all\n    select * from positions\n\n),\n\nfinal as (\n\n    select\n        car_id,\n        case when is_incomplete then 0 else lead(odometer) over w - odometer end as distance,\n        case when is_incomplete then 0 else case when event != 'drive_start' then greatest(range - lead(range) over w, 0) else range - lead(range) over w end end as range_loss\n    from combined\n    window w as (order by date asc)\n\n)\n\nselect\n    'Total Energy consumed (gross)' as metric,\n    sum(range_loss) * c.efficiency as value,\n    (sum(range_loss) * c.efficiency * 1000) / nullif(convert_km(sum(distance)::numeric, '$length_unit'), 0) as \"能耗\"\nfrom final\n    inner join cars c on car_id = c.id\ngroup by c.efficiency",
+          "rawSql": "-- Query shared between Charging Stats, Efficiency, Statistics & Trip Dashboards (with minor changes) - ensure to modify in all places when necessary\n\nwith drives_start_event as (\n\n    select\n        'drive_start' as event, start_date as date, start_${preferred_range}_range_km as range, start_km as odometer, car_id, distance is null as is_incomplete\n    from drives\n    where car_id = $car_id and $__timeFilter(start_date) and 48 <= ((${__to:date:seconds} - ${__from:date:seconds})::numeric / 3600)\n\n),\n\ndrives_end_event as (\n\n    select\n        'drive_end' as event, case when end_date is null then start_date + interval '1 second' else end_date end as date, end_${preferred_range}_range_km as range, end_km as odometer, car_id, distance is null as is_incomplete\n    from drives\n    where car_id = $car_id and $__timeFilter(start_date) and 48 <= ((${__to:date:seconds} - ${__from:date:seconds})::numeric / 3600)\n\n),\n\ncharging_processes_start_event as (\n\n    select\n        'charging_process_start' as event, start_date as date, start_${preferred_range}_range_km as range, p.odometer, cp.car_id, end_date is null as is_incomplete\n    FROM charging_processes cp\n        inner join positions p on cp.position_id = p.id\n    where cp.car_id = $car_id and $__timeFilter(start_date) and 48 <= ((${__to:date:seconds} - ${__from:date:seconds})::numeric / 3600)\n\n),\n\ncharging_processes_end_event as (\n\n    select\n        'charging_process_end' as event, case when end_date is null then start_date + interval '1 second' else end_date end as date, end_${preferred_range}_range_km as range, p.odometer, cp.car_id, end_date is null as is_incomplete\n    FROM charging_processes cp\n        inner join positions p on cp.position_id = p.id\n    where cp.car_id = $car_id and $__timeFilter(start_date) and 48 <= ((${__to:date:seconds} - ${__from:date:seconds})::numeric / 3600)\n\n),\n\npositions as (\n\n    select\n        case\n            when drive_id is not null and lead(drive_id) over w = drive_id then 'drive_start'\n            else 'something'\n        end as event,\n        date, ${preferred_range}_battery_range_km as range, p.odometer, p.car_id, false as is_incomplete\n    from positions p\n    where ideal_battery_range_km is not null and car_id = $car_id and 48 > ((${__to:date:seconds} - ${__from:date:seconds})::numeric / 3600)\n    and (drive_id in (select id from drives where $__timeFilter(start_date)) or drive_id is null and $__timeFilter(date))\n    window w as (order by date)\n\n),\n\ncombined as (\n\n    select * from drives_start_event\n    union all\n    select * from drives_end_event\n    union all\n    select * from charging_processes_start_event\n    union all\n    select * from charging_processes_end_event\n    union all\n    select * from positions\n\n),\n\nfinal as (\n\n    select\n        car_id,\n        case when is_incomplete then 0 else lead(odometer) over w - odometer end as distance,\n        case when is_incomplete then 0 else case when event != 'drive_start' then greatest(range - lead(range) over w, 0) else range - lead(range) over w end end as range_loss\n    from combined\n    window w as (order by date asc)\n\n)\n\nselect\n    '总耗电量' as metric,\n    sum(range_loss) * c.efficiency as value,\n    (sum(range_loss) * c.efficiency * 1000) / nullif(convert_km(sum(distance)::numeric, '$length_unit'), 0) as consumption_$length_unit\nfrom final\n    inner join cars c on car_id = c.id\ngroup by c.efficiency",
           "refId": "A",
           "sql": {
             "columns": [
@@ -505,8 +823,8 @@
       },
       "gridPos": {
         "h": 3,
-        "w": 8,
-        "x": 16,
+        "w": 4,
+        "x": 20,
         "y": 1
       },
       "id": 6,
@@ -899,7 +1217,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "WITH t AS (\n\tSELECT\n\t  CASE WHEN '$temp_unit' = 'C' THEN ROUND(cast(outside_temp_avg AS numeric) / 5, 0) * 5\n\t\t\t   WHEN '$temp_unit' = 'F' THEN ROUND(cast(convert_celsius(outside_temp_avg, '$temp_unit') AS numeric) / 10, 0) * 10\n\t\tEND AS outside_temp,\n\t\tsum(start_${preferred_range}_range_km - end_${preferred_range}_range_km) AS total_range,\n\t\tsum(distance) AS total_distance,\n\t\tsum(duration_min) as duration,\n\t\tsum(COALESCE(ascent, 0)) AS total_ascent,\n\t\tsum(COALESCE(descent, 0)) AS total_descent,\n\t\tcar_id\n\tFROM\n\t\tdrives\n\tWHERE\n\t\tdistance IS NOT NULL\n\t\tAND car_id = $car_id\n\t\tAND convert_km(distance::numeric, '$length_unit') >= $min_distance\n\t\tAND $__timeFilter(start_date)\n\t\tAND start_${preferred_range}_range_km - end_${preferred_range}_range_km > 0.1\n\tGROUP BY\n\t\t1,\n\t\tcar_id\n)\n\nSELECT\n\toutside_temp as outside_temp_$temp_unit,\n\tCASE\n\t  WHEN '$efficiency' = 'slope-adjusted' THEN\n\t\ttotal_distance * c.efficiency / NULLIF(\n\t\t  total_range * c.efficiency\n\t\t  + 2100 * 0.85 * 9.81 * total_descent / 3600 / 1000\n\t\t  - 2100 * 9.81 * total_ascent / 3600 / 1000\n\t\t, 0)\n\t  ELSE\n\t\ttotal_distance / NULLIF(total_range, 0)\n\tEND AS efficiency,\n\ttotal_range / convert_km(total_distance::numeric, '$length_unit') * c.efficiency * 1000 AS consumption_$length_unit,\n\tconvert_km(total_distance::numeric, '$length_unit') as total_distance_$length_unit,\n\t(convert_km(total_distance::numeric, '$length_unit') / duration) * 60 as avg_speed_$length_unit\nFROM\n\tt\nJOIN cars c ON t.car_id = c.id\nWHERE outside_temp IS NOT NULL\norder by 1 desc\n",
+          "rawSql": "WITH t AS (\n\tSELECT\n\t  CASE WHEN '$temp_unit' = 'C' THEN ROUND(cast(outside_temp_avg AS numeric) / 5, 0) * 5\n\t\t\t   WHEN '$temp_unit' = 'F' THEN ROUND(cast(convert_celsius(outside_temp_avg, '$temp_unit') AS numeric) / 10, 0) * 10\n\t\tEND AS outside_temp,\n\t\tsum(start_${preferred_range}_range_km - end_${preferred_range}_range_km) AS total_range,\n\t\tsum(distance) AS total_distance,\n\t\tsum(duration_min) as duration,\n\t\tsum(COALESCE(ascent, 0)) AS total_ascent,\n\t\tsum(COALESCE(descent, 0)) AS total_descent,\n\t\tcar_id\n\tFROM\n\t\tdrives\n\tWHERE\n\t\tdistance IS NOT NULL\n\t\tAND car_id = $car_id\n\t\tAND convert_km(distance::numeric, '$length_unit') >= $min_distance\n\t\tAND $__timeFilter(start_date)\n\t\tAND start_${preferred_range}_range_km - end_${preferred_range}_range_km > 0.1\n\tGROUP BY\n\t\t1,\n\t\tcar_id\n)\n\nSELECT\n\toutside_temp as outside_temp_$temp_unit,\n\tCASE\n\t  WHEN '$efficiency' = 'slope-adjusted' THEN\n\t\ttotal_distance * c.efficiency / NULLIF(\n\t\t  total_range * c.efficiency\n\t\t  + 2100 * 0.85 * 9.81 * total_descent / 3600 / 1000\n\t\t  - 2100 * 9.81 * total_ascent / 3600 / 1000\n\t\t, 0)\n\t  ELSE\n\t\ttotal_distance / NULLIF(total_range, 0)\n\tEND AS efficiency,\n\ttotal_range / NULLIF(convert_km(total_distance::numeric, '$length_unit'), 0) * c.efficiency * 1000 AS consumption_$length_unit,\n\tconvert_km(total_distance::numeric, '$length_unit') as total_distance_$length_unit,\n\t(convert_km(total_distance::numeric, '$length_unit') / NULLIF(duration, 0)) * 60 as avg_speed_$length_unit\nFROM\n\tt\nJOIN cars c ON t.car_id = c.id\nWHERE outside_temp IS NOT NULL\norder by 1 desc\n",
           "refId": "A",
           "sql": {
             "columns": [
@@ -928,15 +1246,66 @@
         "type": "grafana-postgresql-datasource",
         "uid": "TeslaMate"
       },
+      "description": "按时间分组计算行驶能耗，虚线表示所选时段的平均能耗。",
       "fieldConfig": {
         "defaults": {
+          "color": {
+            "mode": "continuous-GrYlRd",
+            "seriesBy": "last"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 17,
+            "gradientMode": "scheme",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineStyle": {
+              "fill": "solid"
+            },
+            "lineWidth": 2,
+            "pointSize": 3,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "showValues": "never",
+            "spanNulls": true,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
           "decimals": 0,
           "mappings": [],
           "thresholds": {
-            "mode": "absolute",
+            "mode": "percentage",
             "steps": [
               {
-                "color": "#c7d0d9"
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "#EAB839",
+                "value": 40
+              },
+              {
+                "color": "red",
+                "value": 60
               }
             ]
           },
@@ -946,84 +1315,136 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "efficiency_km"
+              "options": "consumption_km"
             },
             "properties": [
               {
                 "id": "unit",
                 "value": "Wh/km"
+              },
+              {
+                "id": "displayName",
+                "value": "行驶能耗"
               }
             ]
           },
           {
             "matcher": {
               "id": "byName",
-              "options": "efficiency_mi"
+              "options": "consumption_mi"
             },
             "properties": [
               {
                 "id": "unit",
                 "value": "Wh/mi"
+              },
+              {
+                "id": "displayName",
+                "value": "行驶能耗"
               }
             ]
           },
           {
             "matcher": {
               "id": "byName",
-              "options": "efficiency"
+              "options": "period_average_km"
             },
             "properties": [
               {
+                "id": "unit",
+                "value": "Wh/km"
+              },
+              {
                 "id": "displayName",
-                "value": "效率"
+                "value": "时段平均能耗"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#ad46ff",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
               }
             ]
           },
           {
             "matcher": {
               "id": "byName",
-              "options": "car_id"
+              "options": "period_average_mi"
             },
             "properties": [
               {
+                "id": "unit",
+                "value": "Wh/mi"
+              },
+              {
                 "id": "displayName",
-                "value": "车辆ID"
+                "value": "时段平均能耗"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#ad46ff",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
               }
             ]
           }
         ]
       },
       "gridPos": {
-        "h": 5,
-        "w": 4,
+        "h": 12,
+        "w": 12,
         "x": 0,
         "y": 16
       },
-      "id": 14,
-      "maxDataPoints": 100,
+      "id": 16,
+      "interval": "1d",
       "options": {
-        "colorMode": "value",
-        "fieldOptions": {
+        "legend": {
           "calcs": [
-            "mean"
-          ]
-        },
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "orientation": "horizontal",
-        "percentChangeColorMode": "standard",
-        "reduceOptions": {
-          "calcs": [
-            "mean"
+            "min",
+            "max"
           ],
-          "fields": "",
-          "values": false
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
         },
-        "showPercentChange": false,
-        "textMode": "value",
-        "wideLayout": true
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "single",
+          "sort": "none"
+        }
       },
-      "pluginVersion": "11.6.1",
+      "pluginVersion": "13.4.1",
       "targets": [
         {
           "datasource": {
@@ -1031,9 +1452,9 @@
             "uid": "TeslaMate"
           },
           "editorMode": "code",
-          "format": "table",
+          "format": "time_series",
           "rawQuery": true,
-          "rawSql": "SELECT\n\tefficiency / convert_km(1, '$length_unit') * 1000 as \"efficiency_$length_unit\"\nFROM\n\tcars\nWHERE\n\tid = $car_id;",
+          "rawSql": "WITH filtered_drives AS MATERIALIZED (\n  SELECT\n    d.start_date,\n    d.start_${preferred_range}_range_km - d.end_${preferred_range}_range_km AS range_loss,\n    CASE WHEN '$efficiency' = 'slope-adjusted' THEN\n      - 2100 * 9.81 * COALESCE(d.ascent, 0) / 3600 / 1000\n      + 2100 * 0.85 * 9.81 * COALESCE(d.descent, 0) / 3600 / 1000\n    ELSE 0 END AS slope_adjustment,\n    d.distance,\n    c.efficiency\n  FROM drives d\n  INNER JOIN cars c ON c.id = d.car_id\n  WHERE\n    d.distance IS NOT NULL AND\n    d.start_${preferred_range}_range_km - d.end_${preferred_range}_range_km >= 0.1 AND\n    $__timeFilter(d.start_date) AND\n    convert_km(d.distance::numeric, '$length_unit') >= $min_distance AND\n    d.car_id = $car_id\n),\ntrend AS (\n  SELECT\n    $__timeGroupAlias(start_date, $__interval, NULL),\n    sum(range_loss * efficiency + slope_adjustment) / nullif(convert_km(sum(distance)::numeric, '$length_unit'), 0) * 1000 AS \"consumption_$length_unit\"\n  FROM filtered_drives\n  GROUP BY 1\n),\nperiod_average AS (\n  SELECT\n    sum(range_loss * efficiency + slope_adjustment) / nullif(convert_km(sum(distance)::numeric, '$length_unit'), 0) * 1000 AS average\n  FROM filtered_drives\n)\nSELECT\n  trend.time,\n  trend.\"consumption_$length_unit\",\n  period_average.average AS \"period_average_$length_unit\"\nFROM trend\nCROSS JOIN period_average\nORDER BY trend.time",
           "refId": "A",
           "sql": {
             "columns": [
@@ -1054,8 +1475,417 @@
           }
         }
       ],
-      "title": "当前额定能效",
-      "type": "stat"
+      "title": "能耗趋势",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "TeslaMate"
+      },
+      "description": "按每次行程的平均速度分组，每 20 公里/小时或 10 英里/小时一档。",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": false,
+            "footer": {
+              "reducers": []
+            },
+            "inspect": false,
+            "minWidth": 90
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speed_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "平均车速 (km/h)"
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "options": {
+                      "0": {
+                        "index": 0,
+                        "text": "0–20"
+                      },
+                      "20": {
+                        "index": 1,
+                        "text": "20–40"
+                      },
+                      "40": {
+                        "index": 2,
+                        "text": "40–60"
+                      },
+                      "60": {
+                        "index": 3,
+                        "text": "60–80"
+                      },
+                      "80": {
+                        "index": 4,
+                        "text": "80–100"
+                      },
+                      "100": {
+                        "index": 5,
+                        "text": "100–120"
+                      },
+                      "120": {
+                        "index": 6,
+                        "text": "120–140"
+                      },
+                      "140": {
+                        "index": 7,
+                        "text": "140–160"
+                      },
+                      "160": {
+                        "index": 8,
+                        "text": "160–180"
+                      },
+                      "180": {
+                        "index": 9,
+                        "text": "180–200"
+                      },
+                      "200": {
+                        "index": 10,
+                        "text": "200–220"
+                      },
+                      "220": {
+                        "index": 11,
+                        "text": "220–240"
+                      },
+                      "240": {
+                        "index": 12,
+                        "text": "240–260"
+                      },
+                      "260": {
+                        "index": 13,
+                        "text": "260–280"
+                      },
+                      "280": {
+                        "index": 14,
+                        "text": "280–300"
+                      }
+                    },
+                    "type": "value"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speed_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "平均车速 (mph)"
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "options": {
+                      "0": {
+                        "index": 0,
+                        "text": "0–10"
+                      },
+                      "10": {
+                        "index": 1,
+                        "text": "10–20"
+                      },
+                      "20": {
+                        "index": 2,
+                        "text": "20–30"
+                      },
+                      "30": {
+                        "index": 3,
+                        "text": "30–40"
+                      },
+                      "40": {
+                        "index": 4,
+                        "text": "40–50"
+                      },
+                      "50": {
+                        "index": 5,
+                        "text": "50–60"
+                      },
+                      "60": {
+                        "index": 6,
+                        "text": "60–70"
+                      },
+                      "70": {
+                        "index": 7,
+                        "text": "70–80"
+                      },
+                      "80": {
+                        "index": 8,
+                        "text": "80–90"
+                      },
+                      "90": {
+                        "index": 9,
+                        "text": "90–100"
+                      },
+                      "100": {
+                        "index": 10,
+                        "text": "100–110"
+                      },
+                      "110": {
+                        "index": 11,
+                        "text": "110–120"
+                      },
+                      "120": {
+                        "index": 12,
+                        "text": "120–130"
+                      },
+                      "130": {
+                        "index": 13,
+                        "text": "130–140"
+                      },
+                      "140": {
+                        "index": 14,
+                        "text": "140–150"
+                      },
+                      "150": {
+                        "index": 15,
+                        "text": "150–160"
+                      },
+                      "160": {
+                        "index": 16,
+                        "text": "160–170"
+                      },
+                      "170": {
+                        "index": 17,
+                        "text": "170–180"
+                      },
+                      "180": {
+                        "index": 18,
+                        "text": "180–190"
+                      },
+                      "190": {
+                        "index": 19,
+                        "text": "190–200"
+                      }
+                    },
+                    "type": "value"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "consumption_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "行驶能耗"
+              },
+              {
+                "id": "unit",
+                "value": "Wh/km"
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": 0
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 130
+                    },
+                    {
+                      "color": "red",
+                      "value": 180
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "consumption_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "行驶能耗"
+              },
+              {
+                "id": "unit",
+                "value": "Wh/mi"
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": 0
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 210
+                    },
+                    {
+                      "color": "red",
+                      "value": 300
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "total_distance_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "距离"
+              },
+              {
+                "id": "unit",
+                "value": "km"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "total_distance_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "距离"
+              },
+              {
+                "id": "unit",
+                "value": "mi"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "drives"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "行程数"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "energy_kwh"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "耗电量"
+              },
+              {
+                "id": "unit",
+                "value": "kWh"
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 12,
+        "w": 12,
+        "x": 12,
+        "y": 16
+      },
+      "id": 17,
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true,
+        "showRowNumbers": false,
+        "zebraStriping": false
+      },
+      "pluginVersion": "13.4.1",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "TeslaMate"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH speed_buckets AS (\n    SELECT\n        car_id,\n        FLOOR(\n            convert_km(distance::numeric, '$length_unit') / NULLIF(duration_min, 0) * 60\n            / CASE WHEN '$length_unit' = 'km' THEN 20 ELSE 10 END\n        ) * CASE WHEN '$length_unit' = 'km' THEN 20 ELSE 10 END AS speed_bucket,\n        start_${preferred_range}_range_km - end_${preferred_range}_range_km AS range_loss,\n        CASE WHEN '$efficiency' = 'slope-adjusted' THEN\n          - 2100 * 9.81 * COALESCE(ascent, 0) / 3600 / 1000\n          + 2100 * 0.85 * 9.81 * COALESCE(descent, 0) / 3600 / 1000\n        ELSE 0 END AS slope_adjustment,\n        distance,\n        duration_min\n    FROM drives\n    WHERE distance IS NOT NULL\n        AND car_id = $car_id\n        AND convert_km(distance::numeric, '$length_unit') >= $min_distance\n        AND $__timeFilter(start_date)\n        AND start_${preferred_range}_range_km - end_${preferred_range}_range_km > 0.1\n        AND duration_min > 0\n),\nspeed_stats AS (\n    SELECT\n        sb.speed_bucket,\n        sum(sb.range_loss * c.efficiency + sb.slope_adjustment) / NULLIF(convert_km(sum(sb.distance)::numeric, '$length_unit'), 0) * 1000 AS consumption,\n        convert_km(sum(sb.distance)::numeric, '$length_unit') AS total_distance,\n        count(*) AS drives,\n        sum(sb.range_loss * c.efficiency + sb.slope_adjustment) AS energy_kwh\n    FROM speed_buckets sb\n    JOIN cars c ON c.id = sb.car_id\n    WHERE sb.speed_bucket IS NOT NULL\n    GROUP BY sb.speed_bucket, c.efficiency\n)\nSELECT\n    speed_bucket AS speed_$length_unit,\n    consumption AS consumption_$length_unit,\n    total_distance AS total_distance_$length_unit,\n    drives,\n    energy_kwh\nFROM speed_stats\nORDER BY speed_bucket",
+          "refId": "A",
+          "sql": {
+            "columns": [
+              {
+                "parameters": [],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50
+          }
+        }
+      ],
+      "title": "分车速能耗",
+      "type": "table"
     },
     {
       "datasource": {
@@ -1170,10 +2000,10 @@
         ]
       },
       "gridPos": {
-        "h": 5,
-        "w": 10,
-        "x": 4,
-        "y": 16
+        "h": 6,
+        "w": 12,
+        "x": 0,
+        "y": 28
       },
       "id": 12,
       "options": {
@@ -1336,10 +2166,10 @@
         ]
       },
       "gridPos": {
-        "h": 5,
-        "w": 10,
-        "x": 14,
-        "y": 16
+        "h": 6,
+        "w": 12,
+        "x": 12,
+        "y": 28
       },
       "id": 15,
       "options": {
@@ -1560,5 +2390,5 @@
   "timezone": "browser",
   "title": "能效",
   "uid": "fu4SiQgWz",
-  "version": 1
+  "version": 3
 }
