@@ -268,7 +268,7 @@ fi
 while IFS=$'\t' read -r verdict label detail; do
     [ -z "$verdict" ] && continue
     if [ "$verdict" = "OK" ]; then
-        pass_test "$label：A–D 四条查询在 4 个数据库会话时区下结果一致"
+        pass_test "${label}：A–D 四条查询在 4 个数据库会话时区下结果一致"
     else
         fail_test "$label" "A–D 在 UTC / Asia/Shanghai / America/Chicago / Europe/Berlin 会话下结果一致" "$detail"
     fi
